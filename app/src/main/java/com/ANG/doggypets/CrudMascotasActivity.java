@@ -1,5 +1,6 @@
 package com.ANG.doggypets;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
@@ -16,6 +17,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class CrudMascotasActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ID_MASCOTA = "extra_id_mascota";
+    public static final String EXTRA_NOMBRE_MASCOTA = "extra_nombre_mascota";
+    public static final String EXTRA_PESO_MASCOTA = "extra_peso_mascota";
+    public static final String EXTRA_RACION_MASCOTA = "extra_racion_mascota";
+    public static final String EXTRA_MODO_INICIAL = "extra_modo_inicial";
 
     private EditText edtId, edtNombre, edtPeso, edtRacion;
     private FirebaseFirestore db;
@@ -38,13 +45,43 @@ public class CrudMascotasActivity extends AppCompatActivity {
         Button btnBuscar = findViewById(R.id.btnBuscar);
         Button btnActualizar = findViewById(R.id.btnActualizar);
         Button btnEliminar = findViewById(R.id.btnEliminar);
+        Button btnIrHorarios = findViewById(R.id.btnIrHorarios);
+        Button btnIrGpsMapa = findViewById(R.id.btnIrGpsMapa);
+        Button btnIrSensorHilo = findViewById(R.id.btnIrSensorHilo);
+        Button btnIrCamaraGaleria = findViewById(R.id.btnIrCamaraGaleria);
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
 
         btnGuardar.setOnClickListener(v -> guardar());
         btnBuscar.setOnClickListener(v -> buscar());
         btnActualizar.setOnClickListener(v -> actualizar());
-        btnEliminar.setOnClickListener(v -> eliminar());
+        btnEliminar.setOnClickListener(v -> confirmarEliminacion());
+
+        btnIrHorarios.setOnClickListener(v -> {
+            Intent intent = new Intent(CrudMascotasActivity.this, HorariosActivity.class);
+            intent.putExtra(EXTRA_ID_MASCOTA, obtenerId());
+            intent.putExtra(EXTRA_NOMBRE_MASCOTA, edtNombre.getText().toString().trim());
+            intent.putExtra(EXTRA_PESO_MASCOTA, edtPeso.getText().toString().trim());
+            intent.putExtra(EXTRA_RACION_MASCOTA, edtRacion.getText().toString().trim());
+            startActivity(intent);
+        });
+
+        btnIrGpsMapa.setOnClickListener(v -> abrirModulo("GPS"));
+        btnIrSensorHilo.setOnClickListener(v -> abrirModulo("SENSOR_HILO"));
+        btnIrCamaraGaleria.setOnClickListener(v -> abrirModulo("CAMARA"));
+
         btnCerrarSesion.setOnClickListener(v -> cerrarSesion());
+    }
+
+    private void abrirModulo(String modo) {
+        try {
+            Intent intent = new Intent(CrudMascotasActivity.this, PaseoVeterinaria.class);
+            intent.putExtra(EXTRA_ID_MASCOTA, obtenerId());
+            intent.putExtra(EXTRA_NOMBRE_MASCOTA, edtNombre.getText().toString().trim());
+            intent.putExtra(EXTRA_MODO_INICIAL, modo);
+            startActivity(intent);
+        } catch (Exception e) {
+            mensaje("No se pudo abrir la pantalla: " + e.getMessage());
+        }
     }
 
     private void cerrarSesion() {
@@ -68,8 +105,7 @@ public class CrudMascotasActivity extends AppCompatActivity {
         String pesoTexto = edtPeso.getText().toString().trim();
         String racionTexto = edtRacion.getText().toString().trim();
 
-        if (nombre.isEmpty() || pesoTexto.isEmpty()
-                || racionTexto.isEmpty()) {
+        if (nombre.isEmpty() || pesoTexto.isEmpty() || racionTexto.isEmpty()) {
             mensaje("Completa todos los campos");
             return null;
         }
@@ -99,6 +135,7 @@ public class CrudMascotasActivity extends AppCompatActivity {
     private void guardar() {
         String id = obtenerId();
         if (id.isEmpty()) {
+            edtId.setError("Ingresa el ID");
             mensaje("Ingresa el ID");
             return;
         }
@@ -114,19 +151,17 @@ public class CrudMascotasActivity extends AppCompatActivity {
                     } else {
                         db.collection("mascotas").document(id)
                                 .set(datos)
-                                .addOnSuccessListener(unused ->
-                                        mensaje("Mascota guardada"))
-                                .addOnFailureListener(e ->
-                                        mensaje("Error: " + e.getMessage()));
+                                .addOnSuccessListener(unused -> mensaje("Mascota guardada"))
+                                .addOnFailureListener(e -> mensaje("Error al guardar: " + e.getMessage()));
                     }
                 })
-                .addOnFailureListener(e ->
-                        mensaje("Error: " + e.getMessage()));
+                .addOnFailureListener(e -> mensaje("Error: " + e.getMessage()));
     }
 
     private void buscar() {
         String id = obtenerId();
         if (id.isEmpty()) {
+            edtId.setError("Ingresa el ID");
             mensaje("Ingresa el ID");
             return;
         }
@@ -134,8 +169,7 @@ public class CrudMascotasActivity extends AppCompatActivity {
         db.collection("mascotas").document(id)
                 .get()
                 .addOnSuccessListener(this::mostrarMascota)
-                .addOnFailureListener(e ->
-                        mensaje("Error: " + e.getMessage()));
+                .addOnFailureListener(e -> mensaje("Error al buscar: " + e.getMessage()));
     }
 
     private void mostrarMascota(DocumentSnapshot doc) {
@@ -158,6 +192,7 @@ public class CrudMascotasActivity extends AppCompatActivity {
     private void actualizar() {
         String id = obtenerId();
         if (id.isEmpty()) {
+            edtId.setError("Ingresa el ID");
             mensaje("Ingresa el ID");
             return;
         }
@@ -166,20 +201,37 @@ public class CrudMascotasActivity extends AppCompatActivity {
         if (datos == null) return;
 
         db.collection("mascotas").document(id)
-                .update(datos)
-                .addOnSuccessListener(unused ->
-                        mensaje("Mascota actualizada"))
-                .addOnFailureListener(e ->
-                        mensaje("No se pudo actualizar: " + e.getMessage()));
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (!doc.exists()) {
+                        mensaje("No existe una mascota con ese ID");
+                        return;
+                    }
+                    db.collection("mascotas").document(id)
+                            .update(datos)
+                            .addOnSuccessListener(unused -> mensaje("Mascota actualizada"))
+                            .addOnFailureListener(e -> mensaje("No se pudo actualizar: " + e.getMessage()));
+                })
+                .addOnFailureListener(e -> mensaje("Error: " + e.getMessage()));
     }
 
-    private void eliminar() {
+    private void confirmarEliminacion() {
         String id = obtenerId();
         if (id.isEmpty()) {
-            mensaje("Ingresa el ID");
+            edtId.setError("Ingresa el ID");
+            mensaje("Ingresa el ID de la mascota a eliminar");
             return;
         }
 
+        new AlertDialog.Builder(this)
+                .setTitle("Confirmar eliminación")
+                .setMessage("¿Seguro que deseas eliminar la mascota con ID \"" + id + "\"?")
+                .setPositiveButton("Eliminar", (dialog, which) -> eliminar(id))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void eliminar(String id) {
         db.collection("mascotas").document(id)
                 .delete()
                 .addOnSuccessListener(unused -> {
@@ -187,9 +239,8 @@ public class CrudMascotasActivity extends AppCompatActivity {
                     edtNombre.setText("");
                     edtPeso.setText("");
                     edtRacion.setText("");
-                    mensaje("Operación de eliminación completada");
+                    mensaje("Mascota eliminada");
                 })
-                .addOnFailureListener(e ->
-                        mensaje("Error: " + e.getMessage()));
+                .addOnFailureListener(e -> mensaje("Error al eliminar: " + e.getMessage()));
     }
 }

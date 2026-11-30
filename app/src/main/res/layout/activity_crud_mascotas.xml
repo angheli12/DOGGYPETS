@@ -13,72 +13,100 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:gravity="center"
             android:text="DOGGYPETS - Registro de Mascotas"
             android:textSize="22sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="24dp"/>
+            android:textStyle="bold" />
 
         <EditText
             android:id="@+id/edtIdMascota"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="ID de la mascota"
-            android:inputType="number"/>
+            android:inputType="number" />
 
         <EditText
             android:id="@+id/edtNombre"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Nombre de la mascota"
-            android:inputType="textCapWords"/>
+            android:inputType="textCapWords" />
 
         <EditText
             android:id="@+id/edtPeso"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Peso (kg)"
-            android:inputType="numberDecimal"/>
+            android:inputType="numberDecimal" />
 
         <EditText
             android:id="@+id/edtRacion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Ración de alimento"
-            android:inputType="numberDecimal"/>
+            android:inputType="numberDecimal" />
 
         <Button
             android:id="@+id/btnGuardar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Guardar mascota"/>
+            android:text="Guardar mascota" />
 
         <Button
             android:id="@+id/btnBuscar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Buscar mascota"/>
+            android:text="Buscar mascota" />
 
         <Button
             android:id="@+id/btnActualizar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Actualizar mascota"/>
+            android:text="Actualizar mascota" />
 
         <Button
             android:id="@+id/btnEliminar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Eliminar mascota"/>
+            android:text="Eliminar mascota" />
+
+        <Button
+            android:id="@+id/btnIrHorarios"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Ir a Horarios" />
+
+        <Button
+            android:id="@+id/btnIrGpsMapa"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="GPS y Mapa" />
+
+        <Button
+            android:id="@+id/btnIrSensorHilo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Sensor e Hilo" />
+
+        <Button
+            android:id="@+id/btnIrCamaraGaleria"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Cámara y Galería" />
 
         <Button
             android:id="@+id/btnCerrarSesion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Cerrar Sesión"
             android:backgroundTint="#F44336"
-            android:textColor="@android:color/white"/>
+            android:text="Cerrar Sesión"
+            android:textColor="@android:color/white" />
 
     </LinearLayout>
 </ScrollView>

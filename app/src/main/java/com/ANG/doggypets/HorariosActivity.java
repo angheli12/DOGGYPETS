@@ -2,7 +2,6 @@ package com.ANG.doggypets;
 
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,9 +15,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -28,34 +29,79 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
     private HorarioAdapter adapter;
     private String horaSeleccionada = "";
 
+    private String idMascota = "";
+    private String nombreMascota = "";
+    private float pesoMascota = 0f;
+    private float racionMascota = 0f;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_horarios);
 
-        repositorio = new HorarioRepositorio();
-        
+        if (getIntent() != null) {
+            String extraId = getIntent().getStringExtra(CrudMascotasActivity.EXTRA_ID_MASCOTA);
+            String extraNombre = getIntent().getStringExtra(CrudMascotasActivity.EXTRA_NOMBRE_MASCOTA);
+            String extraPeso = getIntent().getStringExtra(CrudMascotasActivity.EXTRA_PESO_MASCOTA);
+            String extraRacion = getIntent().getStringExtra(CrudMascotasActivity.EXTRA_RACION_MASCOTA);
+
+            if (extraId != null) {
+                idMascota = extraId.trim();
+            }
+            if (extraNombre != null) {
+                nombreMascota = extraNombre.trim();
+            }
+            try {
+                if (extraPeso != null && !extraPeso.trim().isEmpty()) {
+                    pesoMascota = Float.parseFloat(extraPeso.trim());
+                }
+            } catch (NumberFormatException ignored) {
+            }
+            try {
+                if (extraRacion != null && !extraRacion.trim().isEmpty()) {
+                    racionMascota = Float.parseFloat(extraRacion.trim());
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        TextView tvTitulo = findViewById(R.id.tvTitulo);
+        if (tvTitulo != null && !nombreMascota.isEmpty()) {
+            tvTitulo.setText("Horarios - " + nombreMascota);
+        }
+
+        repositorio = new HorarioRepositorio(idMascota);
+
         RecyclerView rvHorarios = findViewById(R.id.rvHorarios);
         rvHorarios.setLayoutManager(new LinearLayoutManager(this));
         adapter = new HorarioAdapter(this);
         rvHorarios.setAdapter(adapter);
 
-        findViewById(R.id.btnAgregar).setOnClickListener(v -> mostrarDialogoHorario(null));
-        
-        findViewById(R.id.btnCerrarSesion).setOnClickListener(v -> {
-            FirebaseAuth.getInstance().signOut();
-            Toast.makeText(this, "Sesión cerrada", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
-        });
+        View btnAgregar = findViewById(R.id.btnAgregar);
+        if (btnAgregar != null) {
+            btnAgregar.setOnClickListener(v -> mostrarDialogoHorario(null));
+        }
 
         repositorio.escucharHorarios((value, error) -> {
             if (error != null) {
-                Toast.makeText(this, "Error al cargar datos", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Error al cargar horarios: " + error.getMessage(), Toast.LENGTH_SHORT).show();
                 return;
             }
             if (value != null) {
-                List<HorarioComida> lista = value.toObjects(HorarioComida.class);
+                List<HorarioComida> lista = new ArrayList<>();
+                for (DocumentSnapshot doc : value.getDocuments()) {
+                    HorarioComida item = doc.toObject(HorarioComida.class);
+                    if (item != null) {
+                        if (item.getId_horario() == null || item.getId_horario().isEmpty()) {
+                            item.setId_horario(doc.getId());
+                        }
+                        lista.add(item);
+                    }
+                }
+                Collections.sort(lista, Comparator.comparing(
+                        h -> h.getHora() != null ? h.getHora() : "",
+                        Comparator.naturalOrder()
+                ));
                 adapter.setHorarios(lista);
             }
         });
@@ -69,7 +115,7 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         Button btnSeleccionarHora = view.findViewById(R.id.btnSeleccionarHora);
         TextView tvHoraSeleccionada = view.findViewById(R.id.tvHoraSeleccionada);
         EditText etGramos = view.findViewById(R.id.etGramos);
-        
+
         CheckBox cbLun = view.findViewById(R.id.cbLun);
         CheckBox cbMar = view.findViewById(R.id.cbMar);
         CheckBox cbMie = view.findViewById(R.id.cbMie);
@@ -79,10 +125,10 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         CheckBox cbDom = view.findViewById(R.id.cbDom);
 
         if (horarioExistente != null) {
-            horaSeleccionada = horarioExistente.getHora();
+            horaSeleccionada = horarioExistente.getHora() != null ? horarioExistente.getHora() : "";
             tvHoraSeleccionada.setText("Hora: " + horaSeleccionada);
             etGramos.setText(String.valueOf(horarioExistente.getCantidad_gramos()));
-            List<String> dias = horarioExistente.getDias();
+            List<String> dias = horarioExistente.getDias() != null ? horarioExistente.getDias() : new ArrayList<>();
             cbLun.setChecked(dias.contains("Lunes"));
             cbMar.setChecked(dias.contains("Martes"));
             cbMie.setChecked(dias.contains("Miércoles"));
@@ -92,6 +138,9 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
             cbDom.setChecked(dias.contains("Domingo"));
         } else {
             horaSeleccionada = "";
+            if (racionMascota > 0) {
+                etGramos.setText(String.valueOf((int) racionMascota));
+            }
         }
 
         btnSeleccionarHora.setOnClickListener(v -> {
@@ -109,7 +158,7 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
         dialog.show();
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String gramosStr = etGramos.getText().toString();
+            String gramosStr = etGramos.getText().toString().trim();
             List<String> diasSeleccionados = new ArrayList<>();
             if (cbLun.isChecked()) diasSeleccionados.add("Lunes");
             if (cbMar.isChecked()) diasSeleccionados.add("Martes");
@@ -124,7 +173,7 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
                 return;
             }
 
-            int gramos = 0;
+            int gramos;
             try {
                 gramos = Integer.parseInt(gramosStr);
             } catch (NumberFormatException e) {
@@ -143,6 +192,10 @@ public class HorariosActivity extends AppCompatActivity implements HorarioAdapte
             }
 
             HorarioComida nuevoHorario = new HorarioComida();
+            nuevoHorario.setId_mascota(idMascota);
+            nuevoHorario.setNombre_mascota(nombreMascota);
+            nuevoHorario.setPeso_mascota(pesoMascota);
+            nuevoHorario.setRacion_mascota(racionMascota);
             nuevoHorario.setHora(horaSeleccionada);
             nuevoHorario.setCantidad_gramos(gramos);
             nuevoHorario.setDias(diasSeleccionados);
