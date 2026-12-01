@@ -40,7 +40,7 @@ public class HistorialDbHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    // CREATE
+
     public long insertarHistorial(Date fechaHora, float gramos) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -52,7 +52,7 @@ public class HistorialDbHelper extends SQLiteOpenHelper {
         return idInsertado;
     }
 
-    // READ (todos)
+
     public List<Historial> obtenerTodos() {
         List<Historial> lista = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
@@ -84,7 +84,7 @@ public class HistorialDbHelper extends SQLiteOpenHelper {
         return lista;
     }
 
-    // READ (por ID)
+
     public Historial obtenerPorId(int idDispensacion) {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.query(
@@ -110,7 +110,7 @@ public class HistorialDbHelper extends SQLiteOpenHelper {
         return item;
     }
 
-    // UPDATE
+
     public int actualizarHistorial(Historial historial) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -130,7 +130,7 @@ public class HistorialDbHelper extends SQLiteOpenHelper {
         return filasAfectadas;
     }
 
-    // DELETE
+
     public int eliminarHistorial(int idDispensacion) {
         SQLiteDatabase db = getWritableDatabase();
         int filasEliminadas = db.delete(

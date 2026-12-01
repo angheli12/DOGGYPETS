@@ -48,14 +48,14 @@ public class HorariosActivity extends AppCompatActivity
 
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_horarios);
-        // Botón para volver a la pantalla anterior
+
         Button btnVolver = findViewById(R.id.btnVolver);
 
         btnVolver.setOnClickListener(v -> {
             finish();
         });
 
-// Botón para cerrar sesión
+
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
 
         btnCerrarSesion.setOnClickListener(v -> {
