@@ -1,10 +1,11 @@
 package com.ANG.doggypets;
 
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.EventListener;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.FirebaseFirestoreSettings;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.ListenerRegistration;
 
 public class HorarioRepositorio {
 
@@ -16,43 +17,51 @@ public class HorarioRepositorio {
     }
 
     public HorarioRepositorio(String idMascota) {
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        try {
-            FirebaseFirestoreSettings settings = new FirebaseFirestoreSettings.Builder()
-                    .setPersistenceEnabled(true)
-                    .build();
-            db.setFirestoreSettings(settings);
-        } catch (Exception ignored) {
-        }
 
-        this.idMascotaFiltro = idMascota != null ? idMascota.trim() : "";
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        this.idMascotaFiltro = idMascota != null
+                ? idMascota.trim() : "";
+
         this.collectionReference = db.collection("horarios");
     }
 
-    public void crear(HorarioComida horario) {
+    public Task<Void> crear(HorarioComida horario) {
+
         String id = collectionReference.document().getId();
+
         horario.setId_horario(id);
-        collectionReference.document(id).set(horario);
+
+        return collectionReference.document(id).set(horario);
     }
 
-    public void escucharHorarios(EventListener<QuerySnapshot> listener) {
+    public ListenerRegistration escucharHorarios(
+            EventListener<QuerySnapshot> listener) {
+
         if (!idMascotaFiltro.isEmpty()) {
-            collectionReference.whereEqualTo("id_mascota", idMascotaFiltro)
+
+            return collectionReference
+                    .whereEqualTo("id_mascota", idMascotaFiltro)
                     .addSnapshotListener(listener);
+
         } else {
-            collectionReference.addSnapshotListener(listener);
+
+            return collectionReference
+                    .addSnapshotListener(listener);
         }
     }
 
-    public void actualizar(HorarioComida horario) {
-        if (horario.getId_horario() != null && !horario.getId_horario().isEmpty()) {
-            collectionReference.document(horario.getId_horario()).set(horario);
-        }
+    public Task<Void> actualizar(HorarioComida horario) {
+
+        return collectionReference
+                .document(horario.getId_horario())
+                .set(horario);
     }
 
-    public void eliminar(String idHorario) {
-        if (idHorario != null && !idHorario.isEmpty()) {
-            collectionReference.document(idHorario).delete();
-        }
+    public Task<Void> eliminar(String idHorario) {
+
+        return collectionReference
+                .document(idHorario)
+                .delete();
     }
 }
